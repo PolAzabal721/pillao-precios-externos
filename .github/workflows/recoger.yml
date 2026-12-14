@@ -10,7 +10,7 @@ concurrency: { group: recoger, cancel-in-progress: false }
 jobs:
   recoger:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 115
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
