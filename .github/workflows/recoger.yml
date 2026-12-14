@@ -1,8 +1,8 @@
 name: Recoger precios de Nintendo y GAME
-# Cada 2 horas: lee lo que pidió Pillao, pide esos precios y deja el resultado en la publicación «datos» de este repositorio.
+# Cada hora: lee lo que pidió Pillao, pide esos precios y deja el resultado en la publicación «datos» de este repositorio.
 on:
   schedule:
-    - cron: "41 */2 * * *"
+    - cron: "41 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
