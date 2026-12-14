@@ -27,8 +27,9 @@ for (const n of NOMBRES) {
   } catch (e) { console.log(`Pedidos ${n}: error ${e.message}`); }
 }
 
-// 2a) Nintendo: de 50 en 50, 4 a la vez
+// 2a) Nintendo: de 50 en 50, 2 a la vez y con una pausa corta (si se le pide muy deprisa, Nintendo corta con HTTP 429)
 const salidaN = { fecha: new Date().toISOString(), paises: {} };
+const codigos = {};
 for (const [pais, s] of Object.entries(nintendo)) {
   const ids = [...s], out = (salidaN.paises[pais] = {});
   const lotes = []; for (let i = 0; i < ids.length; i += 50) lotes.push(ids.slice(i, i + 50));
@@ -36,19 +37,21 @@ for (const [pais, s] of Object.entries(nintendo)) {
   const trabajo = async () => {
     while (lotes.length) {
       const lote = lotes.shift();
-      for (let intento = 1; intento <= 3; intento++) {
+      for (let intento = 1; intento <= 6; intento++) {
         try {
           const r = await fetch(`https://api.ec.nintendo.com/v1/price?country=${pais}&lang=en&ids=${lote.join(",")}`);
-          if (!r.ok) throw new Error("HTTP " + r.status);
+          if (!r.ok) { codigos[r.status] = (codigos[r.status] || 0) + 1; throw new Error("HTTP " + r.status); }
           for (const p of (await r.json()).prices || []) out[String(p.title_id)] = p;
           break;
-        } catch (e) { if (intento === 3) fallos++; else await esperar(3000 * intento); }
+        } catch (e) { if (intento === 6) fallos++; else await esperar(5000 * 2 ** (intento - 1)); }
       }
+      await esperar(300);
     }
   };
-  await Promise.all([trabajo(), trabajo(), trabajo(), trabajo()]);
+  await Promise.all([trabajo(), trabajo()]);
   console.log(`Nintendo ${pais}: ${Object.keys(out).length} de ${ids.length} precios${fallos ? ` (${fallos} lotes fallidos)` : ""}`);
 }
+if (Object.keys(codigos).length) console.log("Nintendo, respuestas con error (antes de reintentar):", JSON.stringify(codigos));
 
 // 2b) GAME: mapas de productos tal cual; de las fichas solo lo que lee Pillao (datos del producto y datos de la página)
 const salidaG = { fecha: new Date().toISOString(), mapas: {}, fichas: {} };
