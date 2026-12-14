@@ -1,0 +1,24 @@
+name: Recoger precios de Nintendo y GAME
+# Cada 2 horas: lee lo que pidió Pillao, pide esos precios y deja el resultado en la publicación «datos» de este repositorio.
+on:
+  schedule:
+    - cron: "41 */2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: recoger, cancel-in-progress: false }
+jobs:
+  recoger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node recoger.mjs
+      - name: Subir a la publicación «datos»
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view datos >/dev/null 2>&1 || gh release create datos --title "Datos" --notes "Últimos precios recogidos (se reescriben cada 2 horas)."
+          gh release upload datos dist/nintendo.json.gz dist/game.json.gz --clobber
+          ls -lh dist
