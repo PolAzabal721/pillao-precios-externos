@@ -1,0 +1,24 @@
+name: Prueba Lunzo (solo lee)
+on: { push: { branches: [prueba-lunzo] } }
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          UA="Mozilla/5.0 (compatible; Pillao-comparador/2.0; +https://pillaojuegos.com)"
+          curl -s -A "$UA" https://www.lunzo.pl/gry-na-pc > l.html
+          python3 - <<'P'
+          import re,json,html,subprocess
+          h=open('l.html').read(); urls=[]
+          for raw in re.findall(r'data-gtm-event="([^"]+)"',h):
+            try: d=json.loads(html.unescape(raw))
+            except Exception: continue
+            for p in (d.get('ecommerce') or {}).get('products',[]):
+              if re.search(r'klucz|key',p.get('name',''),re.I) and p['url'] not in urls: urls.append(p['url'])
+          for u in urls[:6]:
+            u=u if u.startswith('http') else 'https://www.lunzo.pl'+u
+            t=subprocess.run(['curl','-s','-A','Mozilla/5.0 (compatible; Pillao-comparador/2.0; +https://pillaojuegos.com)',u],capture_output=True,text=True).stdout
+            txt=re.sub(r'<[^>]+>',' ',re.sub(r'<script[\s\S]*?</script>|<style[\s\S]*?</style>','',t)); txt=re.sub(r'\s+',' ',html.unescape(txt))
+            print('==',u)
+            for m in re.finditer(r'.{0,90}(region|Region|REGION|aktywacj|Aktywacj|Global|GLOBAL|Europa|EU\b|Polsk|kraj).{0,90}',txt): print('  ',m.group(0))
+          P
