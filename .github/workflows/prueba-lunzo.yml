@@ -6,6 +6,6 @@ jobs:
     steps:
       - run: |
           UA="Mozilla/5.0 (compatible; Pillao-comparador/2.0; +https://pillaojuegos.com)"
-          curl -s -A "$UA" https://www.lunzo.de/ > h.html; wc -c h.html
-          grep -o -i -E 'href="/[a-z0-9-]*(spiel|game|konsol|playstation|xbox|nintendo|pc-)[a-z0-9-]*"' h.html | sort -u | head -40
-          for c in pc-spiele spiele-fur-pc playstation-5-spiele xbox-spiele videospiele; do echo "$c $(curl -s -o /tmp/c -w '%{http_code}' -A "$UA" https://www.lunzo.de/$c) $(grep -o 'data-gtm-event' /tmp/c | wc -l)"; done
+          curl -s -A "$UA" https://www.lunzo.de/ > h.html
+          grep -o -i -E 'href="[^"]*(spiel|gaming|konsol|playstation|xbox|nintendo|steam|game)[^"]*"' h.html | sort -u | head -40
+          curl -s -A "$UA" https://www.lunzo.de/robots.txt | grep -i sitemap
