@@ -67,7 +67,8 @@ async function pedir(u) {
     const r = await fetch(u, { headers: CABECERAS, redirect: "follow", signal: AbortSignal.timeout(20000) });
     if (r.status === 404) { paginas[u] = { estado: 404, fecha: new Date().toISOString() }; cuenta.no_existe++; return; }
     if (!r.ok) { codigos[r.status] = (codigos[r.status] || 0) + 1; cuenta.fallos++; return; }
-    paginas[u] = { html: reducir(u, await r.text()), fecha: new Date().toISOString() }; cuenta.bien++;
+    // Copia de verdad del trozo (si no, Node guarda el trozo apuntando a la página entera y se queda sin memoria)
+    paginas[u] = { html: Buffer.from(reducir(u, await r.text()), "utf8").toString("utf8"), fecha: new Date().toISOString() }; cuenta.bien++;
   } catch (e) { codigos[e.name] = (codigos[e.name] || 0) + 1; cuenta.fallos++; }
 }
 const hiloTienda = async () => { while (tienda.length && queda()) { await pedir(tienda.shift()); await esperar(400); } };

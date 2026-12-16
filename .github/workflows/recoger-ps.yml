@@ -18,7 +18,7 @@ jobs:
       - name: Bajar la recogida anterior
         env: { GH_TOKEN: "${{ github.token }}" }
         run: mkdir -p prev && (gh release download datos -p playstation.json.gz -D prev --clobber || echo "Sin recogida anterior")
-      - run: node recoger_ps.mjs
+      - run: node --max-old-space-size=6144 recoger_ps.mjs
       - name: Subir a la publicación «datos»
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
