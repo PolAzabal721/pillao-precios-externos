@@ -8,7 +8,7 @@
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { gzipSync, gunzipSync } from "node:zlib";
 
-const NOMBRES = ["precios", "playstation", "francia", "europa-it", "europa-pt", "europa-be", "europa-nl", "europa-uk"];
+const NOMBRES = ["precios", "playstation", "francia", "europa-it", "europa-pt", "europa-be", "europa-nl", "europa-uk", "europa-pl"];
 const VIEJO = 3 * 864e5;                       // pedidos de hace más de 3 días: no se usan
 const OLVIDAR = 7 * 864e5;                     // páginas que nadie pide desde hace una semana: fuera
 const MINUTOS = +(process.env.PS_MINUTOS || 100);
@@ -33,6 +33,9 @@ for (const n of NOMBRES) {
 
 // Prueba a mano: PS_PRUEBA="url1,url2" añade esas direcciones
 for (const u of (process.env.PS_PRUEBA || "").split(",").filter(Boolean)) if (VALIDA.test(u)) pedidas.add(u);
+
+// Sin ningún pedido reciente (servidor parado…): no se toca la recogida anterior
+if (!pedidas.size) { console.log("::warning::No hay pedidos recientes: se deja la recogida anterior"); process.exit(0); }
 
 // 2) Lo de la vez anterior (lo baja el flujo a prev/playstation.json.gz)
 let paginas = {};

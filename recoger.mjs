@@ -5,7 +5,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
-const NOMBRES = ["precios", "francia", "europa-it", "europa-pt", "europa-be", "europa-nl", "europa-uk"];
+const NOMBRES = ["precios", "francia", "europa-it", "europa-pt", "europa-be", "europa-nl", "europa-uk", "europa-pl"];
 const VIEJO = 3 * 864e5; // pedidos de hace más de 3 días: no se usan
 const CABECERAS = { "User-Agent": "Mozilla/5.0 (compatible; Pillao-comparador/2.0; +https://pillaojuegos.com)", "Accept-Language": "es-ES,es;q=0.9" };
 // Las fichas de GAME, igual que las pide Pillao (GAME frena con HTTP 500 si se le piden muchas seguidas: más despacio y reintentos)
