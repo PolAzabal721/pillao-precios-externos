@@ -6,9 +6,6 @@ jobs:
     steps:
       - run: |
           UA="Mozilla/5.0 (compatible; Pillao-comparador/2.0; +https://pillaojuegos.com)"
-          for u in https://www.lunzo.pl/alien-isolation-steam-cd-klucz https://www.lunzo.pl/farming-simulator-25-pc-steam-cd-klucz; do
-            curl -s -A "$UA" "$u" > f.html; echo "== $u $(wc -c < f.html)"
-            grep -o -i -E '.{0,120}(region|aktywowa|ograniczen|activation|lokaliz|jezyk|język|Parametr).{0,160}' f.html | sed 's/<[^>]*>/ /g' | tr -s ' ' | head -25
-          done
-          curl -s -A "$UA" https://www.lunzo.es/ | grep -o -i -E 'href="/[a-z0-9-]*(juegos|pc)[a-z0-9-]*"' | sort -u | head -10
-          curl -s -o /dev/null -w "lunzo.es %{http_code}\n" -A "$UA" https://www.lunzo.es/; curl -s -o /dev/null -w "lunzo.de %{http_code}\n" -A "$UA" https://www.lunzo.de/
+          curl -s -A "$UA" https://www.lunzo.de/ > h.html; wc -c h.html
+          grep -o -i -E 'href="/[a-z0-9-]*(spiel|game|konsol|playstation|xbox|nintendo|pc-)[a-z0-9-]*"' h.html | sort -u | head -40
+          for c in pc-spiele spiele-fur-pc playstation-5-spiele xbox-spiele videospiele; do echo "$c $(curl -s -o /tmp/c -w '%{http_code}' -A "$UA" https://www.lunzo.de/$c) $(grep -o 'data-gtm-event' /tmp/c | wc -l)"; done
