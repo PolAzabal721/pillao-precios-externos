@@ -15,7 +15,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node recoger.mjs
+      - name: Bajar la recogida anterior de GAME
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: mkdir -p prev && (gh release download datos -p game.json.gz -D prev --clobber || echo "Sin recogida anterior")
+      - run: node --max-old-space-size=6144 recoger.mjs
       - name: Subir a la publicación «datos»
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |

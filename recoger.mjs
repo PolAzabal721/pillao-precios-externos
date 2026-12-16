@@ -2,8 +2,8 @@
 // 1) Lee lo que pidió Pillao en su última actualización: img.pillaojuegos.com/compartido/fuentes-pedidos-*.json
 // 2) Pide esos precios a Nintendo (api.ec.nintendo.com, de 50 en 50) y esas fichas a GAME (despacio, como hace Pillao)
 // 3) Deja dist/nintendo.json.gz y dist/game.json.gz, que el flujo sube a la publicación «datos» de este repositorio.
-import { mkdirSync, writeFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
+import { gzipSync, gunzipSync } from "node:zlib";
 
 const NOMBRES = ["precios", "francia", "europa-it", "europa-pt", "europa-be", "europa-nl", "europa-uk", "europa-pl"];
 const VIEJO = 3 * 864e5; // pedidos de hace más de 3 días: no se usan
@@ -53,21 +53,33 @@ for (const [pais, s] of Object.entries(nintendo)) {
 }
 if (Object.keys(codigos).length) console.log("Nintendo, respuestas con error (antes de reintentar):", JSON.stringify(codigos));
 
-// 2b) GAME: mapas de productos tal cual; de las fichas solo lo que lee Pillao (datos del producto y datos de la página)
+// 2b) GAME: mapas de productos tal cual; de las fichas solo lo que lee Pillao (datos del producto y datos de la página).
+// Se parte de la recogida anterior (prev/game.json.gz): Pillao va pidiendo las fichas por bloques que rotan, así que si solo
+// se guardara el último bloque casi nunca le llegarían (por eso salían tan pocos seminuevos). Se piden primero las que no
+// tenemos y luego las más antiguas; las que nadie pide desde hace 5 días se quitan.
 const salidaG = { fecha: new Date().toISOString(), mapas: {}, fichas: {} };
+try {
+  if (existsSync("prev/game.json.gz")) {
+    const prev = JSON.parse(gunzipSync(readFileSync("prev/game.json.gz")).toString("utf8"));
+    const corte = Date.now() - 5 * 864e5;
+    for (const [u, f] of Object.entries(prev.fichas || {})) if (f.fecha && Date.parse(f.fecha) > corte && f.estado === 200) salidaG.fichas[u] = f;
+    console.log(`GAME: ${Object.keys(salidaG.fichas).length} fichas de la recogida anterior (de menos de 5 días)`);
+  }
+} catch (e) { console.log("GAME: recogida anterior ilegible:", e.message); }
+const edadG = (u) => Date.parse(salidaG.fichas[u]?.fecha || 0);
 const reducir = (html) => [
   ...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/g),
   ...html.matchAll(/<script[^>]*>\s*self\.__next_f\.push\(\[1,"(?:\\.|[^"\\])*"\]\)\s*<\/script>/g),
 ].map((m) => m[0]).join("\n");
 let nG = 0;
-for (const u of [...game].sort((a, b) => /\/sitemap\//.test(b) - /\/sitemap\//.test(a)).slice(0, GAME_MAX)) {
+for (const u of [...game].sort((a, b) => (/\/sitemap\//.test(b) - /\/sitemap\//.test(a)) || edadG(a) - edadG(b)).slice(0, GAME_MAX)) {
   const mapa = /\/sitemap\//.test(u);
   for (let intento = 1; ; intento++) {
     try {
       const r = await fetch(u, { headers: mapa ? CABECERAS : NAVEGADOR });
-      if (r.ok) { const t = await r.text(); if (mapa) salidaG.mapas[u] = t; else salidaG.fichas[u] = { estado: 200, html: reducir(t) }; nG++; break; }
+      if (r.ok) { const t = await r.text(); if (mapa) salidaG.mapas[u] = t; else salidaG.fichas[u] = { estado: 200, html: Buffer.from(reducir(t), "utf8").toString("utf8"), fecha: new Date().toISOString() }; nG++; break; }
       if ((r.status >= 500 || r.status === 429) && intento < 3) { await esperar(intento * 20000); continue; }
-      if (!mapa) salidaG.fichas[u] = { estado: r.status };
+      if (!mapa && r.status === 404) salidaG.fichas[u] = { estado: 404, fecha: new Date().toISOString() };
       break;
     } catch (e) { if (intento >= 3) break; await esperar(5000); }
   }
