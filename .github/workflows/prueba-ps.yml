@@ -1,0 +1,13 @@
+name: Prueba recoger PS (rama)
+on: { push: { branches: [playstation] } }
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node recoger_ps.mjs
+        env: { PS_PRUEBA: "https://store.playstation.com/es-es/concept/10007263,https://store.playstation.com/es-es/product/EP8459-PPSA14411_00-PAYDAY3FULLGAME1,https://store.playstation.com/es-es/product/EP8459-PPSA14411_00-PAYDAY3BIGSCOREU,https://store.playstation.com/es-es/product/EP8459-PPSA14411_00-PAYDAY3GOLDSIEE0,https://store.playstation.com/es-es/concept/10006560,https://store.playstation.com/es-es/product/EP3969-PPSA11386_00-007FIRSTLIGHT000,https://store.playstation.com/es-es/product/EP3969-PPSA11386_00-007FLDELUXE00000,https://store.playstation.com/es-es/product/EP3969-PPSA11386_00-007FLDELUXEUPG00,https://store.playstation.com/es-es/concept/10011009,https://store.playstation.com/es-es/product/EP0001-PPSA23559_00-LS00000000000117,https://store.playstation.com/es-es/product/EP0001-PPSA23559_00-ANNO117GOLD00000,https://store.playstation.com/es-es/product/EP0001-PPSA23559_00-ANNO117WWY010000,https://store.playstation.com/de-de/concept/10007263,https://www.playstation.com/es-es/sitemap.xml,https://www.playstation.com/es-es/games/payday-3/", PS_MINUTOS: "5" }
+      - uses: actions/upload-artifact@v4
+        with: { name: ps, path: dist/playstation.json.gz }

@@ -1,0 +1,27 @@
+name: Recoger páginas de PlayStation
+# Cada 2 horas: lee lo que pidió Pillao a PlayStation, lo vuelve a pedir (lo más antiguo primero) y lo deja en «datos».
+on:
+  schedule:
+    - cron: "11 */2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: recoger-ps, cancel-in-progress: false }
+jobs:
+  recoger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 115
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Bajar la recogida anterior
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: mkdir -p prev && (gh release download datos -p playstation.json.gz -D prev --clobber || echo "Sin recogida anterior")
+      - run: node recoger_ps.mjs
+      - name: Subir a la publicación «datos»
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          [ -s dist/playstation.json.gz ] || { echo "Nada nuevo que subir"; exit 0; }
+          gh release upload datos dist/playstation.json.gz --clobber
+          ls -lh dist
