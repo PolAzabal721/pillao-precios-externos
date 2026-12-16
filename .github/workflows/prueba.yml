@@ -1,0 +1,14 @@
+name: Prueba PS y Xbox (solo lee)
+on: { push: { branches: [prueba-ps-xbox] } }
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          UA="Mozilla/5.0 (compatible; Pillao-comparador/2.0; +https://pillaojuegos.com)"
+          for u in https://www.playstation.com/es-es/sitemap.xml https://www.playstation.com/es-es/games/cyberpunk-2077/ \
+                   https://store.playstation.com/es-es/concept/10000189 \
+                   https://www.xbox.com/sitemap/pdp-es-ES-sitemap-0.xml.gz https://www.xbox.com/sitemap/pdp-es-ES-sitemap-1.xml.gz; do
+            echo "$(curl -s -o /tmp/x -w '%{http_code} %{size_download}' -A "$UA" -H 'Accept-Language: es-ES' "$u") $u"
+          done
+          grep -o 'application/ld+json[^<]*<' /tmp/x | head -c 300 || true
