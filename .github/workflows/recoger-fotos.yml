@@ -1,0 +1,27 @@
+name: Recoger fotos para Pillao
+# Fotos que el servidor de Pillao no puede bajar (Driffle…): cada 6 horas y cuando lo pide Pillao.
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: recoger-fotos, cancel-in-progress: false }
+jobs:
+  recoger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: Bajar la recogida anterior
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: mkdir -p prev && (gh release download datos -p fotos-externas.json.gz -D prev --clobber || echo "Sin recogida anterior")
+      - run: node --max-old-space-size=4096 recoger_fotos.mjs
+      - name: Subir a la publicación «datos»
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          [ -s dist/fotos-externas.json.gz ] || { echo "Nada nuevo que subir"; exit 0; }
+          gh release upload datos dist/fotos-externas.json.gz --clobber
+          ls -lh dist
