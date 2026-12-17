@@ -8,7 +8,7 @@
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { gzipSync, gunzipSync } from "node:zlib";
 
-const NOMBRES = ["precios", "playstation", "francia", "europa-it", "europa-pt", "europa-be", "europa-nl", "europa-uk", "europa-pl"];
+const NOMBRES = ["precios", "mundo", "playstation", "francia", "europa-it", "europa-pt", "europa-be", "europa-nl", "europa-uk", "europa-pl"];
 const VIEJO = 3 * 864e5;                       // pedidos de hace más de 3 días: no se usan
 const OLVIDAR = 7 * 864e5;                     // páginas que nadie pide desde hace una semana: fuera
 const MINUTOS = +(process.env.PS_MINUTOS || 100);
