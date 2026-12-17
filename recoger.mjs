@@ -27,6 +27,13 @@ for (const n of NOMBRES) {
   } catch (e) { console.log(`Pedidos ${n}: error ${e.message}`); }
 }
 
+// Si un país no llega en los pedidos (17-dic: una actualización fallida de Pillao subió la lista de España vacía y esta
+// recogida se quedó sin España), se usan los ids de semilla-nintendo.json, sacados de los precios ya publicados.
+try {
+  const sem = JSON.parse(readFileSync("semilla-nintendo.json", "utf8"));
+  for (const [pais, ids] of Object.entries(sem)) if (!nintendo[pais]?.size) { nintendo[pais] = new Set(ids.map(String)); console.log(`Pedidos ${pais}: no llegan; uso la semilla (${ids.length} ids)`); }
+} catch {}
+
 // 2a) Nintendo: de 50 en 50, 2 a la vez y con una pausa corta (si se le pide muy deprisa, Nintendo corta con HTTP 429)
 const salidaN = { fecha: new Date().toISOString(), paises: {} };
 const codigos = {};
@@ -89,6 +96,20 @@ console.log(`GAME: ${Object.keys(salidaG.mapas).length} mapas y ${Object.keys(sa
 
 // 3) Resultado
 mkdirSync("dist", { recursive: true });
+// REGLA FIJA: un país que la vez anterior tenía precios y ahora no (sin pedidos o con todo fallado) se queda con los de antes
+// si tienen menos de 2 días: Pillao nunca se queda sin precios por un fallo.
+if (existsSync("prev/nintendo.json.gz")) {
+  try {
+    const prev = JSON.parse(gunzipSync(readFileSync("prev/nintendo.json.gz")).toString("utf8"));
+    salidaN.fechas = {};
+    for (const p of Object.keys(salidaN.paises)) salidaN.fechas[p] = salidaN.fecha;
+    for (const [p, x] of Object.entries(prev.paises || {})) {
+      const f = prev.fechas?.[p] || prev.fecha;
+      if (Object.keys(salidaN.paises[p] || {}).length || !Object.keys(x).length || Date.now() - Date.parse(f) > 2 * 864e5) continue;
+      salidaN.paises[p] = x; salidaN.fechas[p] = f; console.log(`Nintendo ${p}: sin precios nuevos; se quedan los anteriores (${f})`);
+    }
+  } catch (e) { console.log("Recogida anterior de Nintendo ilegible:", e.message); }
+}
 writeFileSync("dist/nintendo.json.gz", gzipSync(JSON.stringify(salidaN)));
 writeFileSync("dist/game.json.gz", gzipSync(JSON.stringify(salidaG)));
 console.log("Listo:", Object.entries(salidaN.paises).map(([p, x]) => `${p} ${Object.keys(x).length}`).join(" · "));

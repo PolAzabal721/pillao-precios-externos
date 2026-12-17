@@ -17,7 +17,7 @@ jobs:
         with: { node-version: 22 }
       - name: Bajar la recogida anterior de GAME
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: mkdir -p prev && (gh release download datos -p game.json.gz -D prev --clobber || echo "Sin recogida anterior")
+        run: mkdir -p prev && ((gh release download datos -p game.json.gz -D prev --clobber || echo "Sin recogida anterior de GAME"); (gh release download datos -p nintendo.json.gz -D prev --clobber || echo "Sin recogida anterior de Nintendo"))
       - run: node --max-old-space-size=6144 recoger.mjs
       - name: Subir a la publicación «datos»
         env: { GH_TOKEN: "${{ github.token }}" }
