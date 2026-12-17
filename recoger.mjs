@@ -92,3 +92,10 @@ mkdirSync("dist", { recursive: true });
 writeFileSync("dist/nintendo.json.gz", gzipSync(JSON.stringify(salidaN)));
 writeFileSync("dist/game.json.gz", gzipSync(JSON.stringify(salidaG)));
 console.log("Listo:", Object.entries(salidaN.paises).map(([p, x]) => `${p} ${Object.keys(x).length}`).join(" · "));
+// Aviso (Healthchecks, en el flujo): un país pedido a Nintendo que no da ningún precio, o GAME sin ninguna ficha buena
+const problemas = [];
+for (const [pais, s] of Object.entries(nintendo)) if (s.size && !Object.keys(salidaN.paises[pais] || {}).length) problemas.push(`Nintendo ${pais}: 0 de ${s.size} precios`);
+const fichasPedidas = [...game].filter((u) => !/\/sitemap\//.test(u)).length;
+if (fichasPedidas && !nG) problemas.push(`GAME: 0 fichas buenas de ${fichasPedidas} pedidas`);
+writeFileSync("dist/problemas.txt", problemas.join("; "));
+if (problemas.length) console.log("::warning::" + problemas.join("; "));

@@ -25,3 +25,11 @@ jobs:
           [ -s dist/playstation.json.gz ] || { echo "Nada nuevo que subir"; exit 0; }
           gh release upload datos dist/playstation.json.gz --clobber
           ls -lh dist
+      - name: Avisar a Healthchecks (Telegram de Pol si falla o si PlayStation casi no da nada)
+        if: always()
+        env: { K: "${{ secrets.HC_PING_KEY }}" }
+        run: |
+          [ -n "$K" ] || { echo "::warning::Falta el secreto HC_PING_KEY: sin aviso"; exit 0; }
+          P=$(cat dist/problemas.txt 2>/dev/null)
+          if [ "${{ job.status }}" != "success" ]; then R=fail; M="La recogida ha fallado"; elif [ -n "$P" ]; then R=fail; M="$P"; else R=""; M="ok"; fi
+          curl -fsS -m 10 --retry 3 --data-raw "$M" "https://hc-ping.com/$K/externos-playstation${R:+/$R}?create=1" >/dev/null || true

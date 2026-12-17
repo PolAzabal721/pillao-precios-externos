@@ -79,7 +79,7 @@ console.log(`PlayStation: ${pedidas.size} pedidas · ${JSON.stringify(cuenta)} �
 
 // 3) Resultado. Si casi todo falla (bloqueo), no se pisa la recogida anterior.
 const intentadas = cuenta.bien + cuenta.no_existe + cuenta.fallos;
-if (intentadas >= 50 && cuenta.fallos > 0.8 * intentadas) { console.log("::warning::Casi todo ha fallado: se deja la recogida anterior"); process.exit(0); }
+if (intentadas >= 50 && cuenta.fallos > 0.8 * intentadas) { console.log("::warning::Casi todo ha fallado: se deja la recogida anterior"); mkdirSync("dist", { recursive: true }); writeFileSync("dist/problemas.txt", `PlayStation: ${cuenta.fallos} de ${intentadas} páginas fallidas`); process.exit(0); }
 mkdirSync("dist", { recursive: true });
 writeFileSync("dist/playstation.json.gz", gzipSync(JSON.stringify({ fecha: new Date().toISOString(), paginas })));
 console.log(`Listo: ${Object.keys(paginas).length} páginas guardadas`);
